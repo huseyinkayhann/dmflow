@@ -2,7 +2,7 @@ export const dynamic = "force-dynamic";
 import { requireAuth } from "@/lib/auth";
 import { db } from "@/lib/supabase";
 import { notFound } from "next/navigation";
-import { Plus, CheckCircle } from "lucide-react";
+import { Plus, CheckCircle, Unlink } from "lucide-react";
 
 export default async function SettingsPage({ params }: { params: Promise<{ brandId: string }> }) {
   const { brandId } = await params;
@@ -20,11 +20,12 @@ export default async function SettingsPage({ params }: { params: Promise<{ brand
   const { data: channels } = await db
     .from("Channel")
     .select("id, platform, externalPageName, isActive, webhookVerified")
-    .eq("brandId", brandId);
+    .eq("brandId", brandId)
+    .eq("isActive", true);
 
   const channelList = channels ?? [];
-  const igChannel = channelList.find((c: { platform: string }) => c.platform === "INSTAGRAM");
-  const fbChannel = channelList.find((c: { platform: string }) => c.platform === "FACEBOOK");
+  const igChannel = channelList.find((c: { platform: string; isActive: boolean }) => c.platform === "INSTAGRAM" && c.isActive);
+  const fbChannel = channelList.find((c: { platform: string; isActive: boolean }) => c.platform === "FACEBOOK" && c.isActive);
 
   return (
     <div className="p-8">
@@ -54,9 +55,15 @@ export default async function SettingsPage({ params }: { params: Promise<{ brand
                 </div>
               </div>
               {igChannel ? (
-                <div className="flex items-center gap-2 text-green-400 text-xs">
-                  <CheckCircle className="w-4 h-4" />
-                  Bağlı
+                <div className="flex items-center gap-2">
+                  <span className="flex items-center gap-1.5 text-green-400 text-xs"><CheckCircle className="w-4 h-4" />Bağlı</span>
+                  <form method="POST" action="/api/auth/meta/disconnect">
+                    <input type="hidden" name="channelId" value={igChannel.id} />
+                    <input type="hidden" name="brandId" value={brandId} />
+                    <button type="submit" className="flex items-center gap-1 text-xs text-gray-500 hover:text-red-400 transition px-2 py-1 rounded-lg hover:bg-red-500/10">
+                      <Unlink className="w-3 h-3" />Kes
+                    </button>
+                  </form>
                 </div>
               ) : (
                 <a href={`/api/auth/meta/connect?brandId=${brandId}`} className="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium px-3 py-1.5 rounded-lg transition">
@@ -82,9 +89,15 @@ export default async function SettingsPage({ params }: { params: Promise<{ brand
                 </div>
               </div>
               {fbChannel ? (
-                <div className="flex items-center gap-2 text-green-400 text-xs">
-                  <CheckCircle className="w-4 h-4" />
-                  Bağlı
+                <div className="flex items-center gap-2">
+                  <span className="flex items-center gap-1.5 text-green-400 text-xs"><CheckCircle className="w-4 h-4" />Bağlı</span>
+                  <form method="POST" action="/api/auth/meta/disconnect">
+                    <input type="hidden" name="channelId" value={fbChannel.id} />
+                    <input type="hidden" name="brandId" value={brandId} />
+                    <button type="submit" className="flex items-center gap-1 text-xs text-gray-500 hover:text-red-400 transition px-2 py-1 rounded-lg hover:bg-red-500/10">
+                      <Unlink className="w-3 h-3" />Kes
+                    </button>
+                  </form>
                 </div>
               ) : (
                 <a href={`/api/auth/meta/connect?brandId=${brandId}`} className="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium px-3 py-1.5 rounded-lg transition">

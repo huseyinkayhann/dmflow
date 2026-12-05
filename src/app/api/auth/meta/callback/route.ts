@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { db } from "@/lib/supabase";
+import { getSession } from "@/lib/auth";
+import type { MetaPendingPage } from "@/lib/auth";
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
@@ -45,114 +46,41 @@ export async function GET(req: NextRequest) {
   );
   const { access_token: userLLToken } = await llRes.json();
 
-  // 3. Get pages (each page has its own never-expiring token)
+  // 3. Get pages with IG info
   const pagesRes = await fetch(
     `https://graph.facebook.com/v27.0/me/accounts?access_token=${userLLToken}&fields=id,name,access_token,instagram_business_account`
   );
   const pagesData = await pagesRes.json();
-  const pages: Array<{
+  const rawPages: Array<{
     id: string;
     name: string;
     access_token: string;
     instagram_business_account?: { id: string };
   }> = pagesData.data ?? [];
 
-  for (const page of pages) {
-    const pageToken = page.access_token;
-
-    // Subscribe page to webhook
-    await fetch(
-      `https://graph.facebook.com/v27.0/${page.id}/subscribed_apps`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: new URLSearchParams({
-          subscribed_fields: "messages,messaging_postbacks,messaging_seen",
-          access_token: pageToken,
-        }),
-      }
-    );
-
-    // Save Facebook channel
-    await upsertChannel({
-      brandId,
-      platform: "FACEBOOK",
-      externalPageId: page.id,
-      externalPageName: page.name,
-      accessToken: pageToken,
-    });
-
-    // Check for connected Instagram account
+  // 4. For each page, resolve IG username
+  const pendingPages: MetaPendingPage[] = [];
+  for (const page of rawPages) {
+    const entry: MetaPendingPage = {
+      id: page.id,
+      name: page.name,
+      token: page.access_token,
+    };
     if (page.instagram_business_account) {
       const igId = page.instagram_business_account.id;
       const igRes = await fetch(
-        `https://graph.facebook.com/v27.0/${igId}?fields=id,name,username&access_token=${pageToken}`
+        `https://graph.facebook.com/v27.0/${igId}?fields=id,name,username&access_token=${page.access_token}`
       );
       const ig = await igRes.json();
-
-      // Subscribe Instagram to webhook
-      await fetch(
-        `https://graph.facebook.com/v27.0/${igId}/subscribed_apps`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/x-www-form-urlencoded" },
-          body: new URLSearchParams({
-            subscribed_fields: "messages",
-            access_token: pageToken,
-          }),
-        }
-      );
-
-      await upsertChannel({
-        brandId,
-        platform: "INSTAGRAM",
-        externalPageId: igId,
-        externalPageName: ig.username ?? ig.name ?? igId,
-        accessToken: pageToken,
-      });
+      entry.ig = { id: igId, name: ig.username ?? ig.name ?? igId };
     }
+    pendingPages.push(entry);
   }
 
-  return NextResponse.redirect(`${appUrl}/brands/${brandId}/settings?connected=1`);
-}
+  // 5. Store in session, redirect to page selection UI
+  const session = await getSession();
+  session.metaPending = { brandId, pages: pendingPages };
+  await session.save();
 
-async function upsertChannel(data: {
-  brandId: string;
-  platform: string;
-  externalPageId: string;
-  externalPageName: string;
-  accessToken: string;
-}) {
-  const now = new Date().toISOString();
-
-  const { data: existing } = await db
-    .from("Channel")
-    .select("id")
-    .eq("brandId", data.brandId)
-    .eq("platform", data.platform)
-    .maybeSingle();
-
-  if (existing) {
-    await db.from("Channel").update({
-      externalPageId: data.externalPageId,
-      externalPageName: data.externalPageName,
-      accessToken: data.accessToken,
-      isActive: true,
-      webhookVerified: true,
-      updatedAt: now,
-    }).eq("id", existing.id);
-  } else {
-    await db.from("Channel").insert({
-      id: crypto.randomUUID(),
-      brandId: data.brandId,
-      platform: data.platform,
-      externalPageId: data.externalPageId,
-      externalPageName: data.externalPageName,
-      accessToken: data.accessToken,
-      isActive: true,
-      webhookVerified: true,
-      createdAt: now,
-      updatedAt: now,
-    });
-  }
+  return NextResponse.redirect(`${appUrl}/brands/${brandId}/connect`);
 }

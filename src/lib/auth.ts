@@ -2,10 +2,18 @@ import { getIronSession, IronSession } from "iron-session";
 import { cookies } from "next/headers";
 import { db } from "./supabase";
 
+export interface MetaPendingPage {
+  id: string;
+  name: string;
+  token: string;
+  ig?: { id: string; name: string };
+}
+
 export interface SessionData {
   userId: string;
   email: string;
   name?: string;
+  metaPending?: { brandId: string; pages: MetaPendingPage[] };
 }
 
 const sessionOptions = {
