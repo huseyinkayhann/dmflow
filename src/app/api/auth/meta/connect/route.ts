@@ -22,7 +22,6 @@ export async function GET(req: NextRequest) {
     "pages_show_list",
     "instagram_manage_messages",
     "instagram_basic",
-    "business_management",
   ].join(",");
 
   const oauthUrl =
