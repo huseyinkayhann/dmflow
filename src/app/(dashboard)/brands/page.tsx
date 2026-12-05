@@ -1,26 +1,24 @@
 import Link from "next/link";
 import { Plus, MessageSquare } from "lucide-react";
 import { requireAuth } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+import { db } from "@/lib/supabase";
 
-type BrandWithDetails = {
+type Brand = {
   id: string;
   name: string;
-  channels: { platform: string; isActive: boolean }[];
-  _count: { conversations: number; contacts: number };
 };
 
 export default async function BrandsPage() {
   const user = await requireAuth();
 
-  const brands = await prisma.brand.findMany({
-    where: { userId: user.id, isActive: true },
-    include: {
-      channels: { select: { platform: true, isActive: true } },
-      _count: { select: { conversations: true, contacts: true } },
-    },
-    orderBy: { createdAt: "desc" },
-  });
+  const { data: brands } = await db
+    .from("Brand")
+    .select("id, name, slug, description, createdAt")
+    .eq("userId", user.id)
+    .eq("isActive", true)
+    .order("createdAt", { ascending: false });
+
+  const brandList = brands ?? [];
 
   return (
     <div className="p-8">
@@ -41,7 +39,7 @@ export default async function BrandsPage() {
         </div>
 
         {/* Brand grid */}
-        {brands.length === 0 ? (
+        {brandList.length === 0 ? (
           <div className="text-center py-24 border border-dashed border-gray-800 rounded-2xl">
             <MessageSquare className="w-10 h-10 text-gray-700 mx-auto mb-4" />
             <h3 className="text-white font-medium mb-2">Henüz marka yok</h3>
@@ -56,7 +54,7 @@ export default async function BrandsPage() {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {(brands as BrandWithDetails[]).map((brand) => (
+            {brandList.map((brand: Brand) => (
               <Link
                 key={brand.id}
                 href={`/brands/${brand.id}/inbox`}
@@ -70,33 +68,17 @@ export default async function BrandsPage() {
                     <h3 className="text-white font-medium group-hover:text-indigo-400 transition">
                       {brand.name}
                     </h3>
-                    <div className="flex gap-1.5 mt-0.5">
-                      {brand.channels.map((ch: { platform: string; isActive: boolean }) => (
-                        <span
-                          key={ch.platform}
-                          className={`text-xs px-1.5 py-0.5 rounded ${
-                            ch.isActive
-                              ? "bg-green-500/10 text-green-400"
-                              : "bg-gray-800 text-gray-500"
-                          }`}
-                        >
-                          {ch.platform === "INSTAGRAM" ? "IG" : "FB"}
-                        </span>
-                      ))}
-                      {brand.channels.length === 0 && (
-                        <span className="text-xs text-gray-600">Kanal yok</span>
-                      )}
-                    </div>
+                    <span className="text-xs text-gray-600">Kanal yok</span>
                   </div>
                 </div>
                 <div className="flex gap-4 text-sm">
                   <div>
                     <p className="text-gray-500 text-xs">Konuşmalar</p>
-                    <p className="text-white font-medium">{brand._count.conversations}</p>
+                    <p className="text-white font-medium">0</p>
                   </div>
                   <div>
                     <p className="text-gray-500 text-xs">Contacts</p>
-                    <p className="text-white font-medium">{brand._count.contacts}</p>
+                    <p className="text-white font-medium">0</p>
                   </div>
                 </div>
               </Link>

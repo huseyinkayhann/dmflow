@@ -1,28 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
-import crypto from "crypto";
-import { prisma } from "@/lib/prisma";
+import bcrypt from "bcryptjs";
+import { db } from "@/lib/supabase";
 import { getSession } from "@/lib/auth";
-
-async function verifyPassword(password: string, stored: string): Promise<boolean> {
-  const [salt, hash] = stored.split(":");
-  return new Promise((resolve, reject) => {
-    crypto.scrypt(password, salt, 64, (err, derivedKey) => {
-      if (err) reject(err);
-      else resolve(derivedKey.toString("hex") === hash);
-    });
-  });
-}
 
 export async function POST(req: NextRequest) {
   try {
     const { email, password } = await req.json();
 
-    const user = await prisma.user.findUnique({ where: { email } });
+    const { data: user } = await db
+      .from("User")
+      .select("id, email, name, passwordHash")
+      .eq("email", email)
+      .maybeSingle();
+
     if (!user) {
       return NextResponse.json({ error: "E-posta veya şifre hatalı" }, { status: 401 });
     }
 
-    const valid = await verifyPassword(password, user.passwordHash);
+    const valid = await bcrypt.compare(password, user.passwordHash);
     if (!valid) {
       return NextResponse.json({ error: "E-posta veya şifre hatalı" }, { status: 401 });
     }

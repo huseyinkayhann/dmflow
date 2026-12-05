@@ -1,6 +1,6 @@
 import { getIronSession, IronSession } from "iron-session";
 import { cookies } from "next/headers";
-import { prisma } from "./prisma";
+import { db } from "./supabase";
 
 export interface SessionData {
   userId: string;
@@ -26,10 +26,12 @@ export async function getSession(): Promise<IronSession<SessionData>> {
 export async function getCurrentUser() {
   const session = await getSession();
   if (!session.userId) return null;
-  return prisma.user.findUnique({
-    where: { id: session.userId },
-    select: { id: true, email: true, name: true, avatarUrl: true },
-  });
+  const { data } = await db
+    .from("User")
+    .select("id, email, name, avatarUrl")
+    .eq("id", session.userId)
+    .maybeSingle();
+  return data;
 }
 
 export async function requireAuth() {
