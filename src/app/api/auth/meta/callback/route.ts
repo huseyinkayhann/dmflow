@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
 
   // 1. Exchange code → short-lived token
   const tokenRes = await fetch(
-    `https://graph.facebook.com/v21.0/oauth/access_token` +
+    `https://graph.facebook.com/v27.0/oauth/access_token` +
       `?client_id=${process.env.META_APP_ID}` +
       `&client_secret=${process.env.META_APP_SECRET}` +
       `&redirect_uri=${encodeURIComponent(redirectUri)}` +
@@ -37,7 +37,7 @@ export async function GET(req: NextRequest) {
 
   // 2. Exchange → long-lived token
   const llRes = await fetch(
-    `https://graph.facebook.com/v21.0/oauth/access_token` +
+    `https://graph.facebook.com/v27.0/oauth/access_token` +
       `?grant_type=fb_exchange_token` +
       `&client_id=${process.env.META_APP_ID}` +
       `&client_secret=${process.env.META_APP_SECRET}` +
@@ -47,7 +47,7 @@ export async function GET(req: NextRequest) {
 
   // 3. Get pages (each page has its own never-expiring token)
   const pagesRes = await fetch(
-    `https://graph.facebook.com/v21.0/me/accounts?access_token=${userLLToken}&fields=id,name,access_token,instagram_business_account`
+    `https://graph.facebook.com/v27.0/me/accounts?access_token=${userLLToken}&fields=id,name,access_token,instagram_business_account`
   );
   const pagesData = await pagesRes.json();
   const pages: Array<{
@@ -62,7 +62,7 @@ export async function GET(req: NextRequest) {
 
     // Subscribe page to webhook
     await fetch(
-      `https://graph.facebook.com/v21.0/${page.id}/subscribed_apps`,
+      `https://graph.facebook.com/v27.0/${page.id}/subscribed_apps`,
       {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -86,13 +86,13 @@ export async function GET(req: NextRequest) {
     if (page.instagram_business_account) {
       const igId = page.instagram_business_account.id;
       const igRes = await fetch(
-        `https://graph.facebook.com/v21.0/${igId}?fields=id,name,username&access_token=${pageToken}`
+        `https://graph.facebook.com/v27.0/${igId}?fields=id,name,username&access_token=${pageToken}`
       );
       const ig = await igRes.json();
 
       // Subscribe Instagram to webhook
       await fetch(
-        `https://graph.facebook.com/v21.0/${igId}/subscribed_apps`,
+        `https://graph.facebook.com/v27.0/${igId}/subscribed_apps`,
         {
           method: "POST",
           headers: { "Content-Type": "application/x-www-form-urlencoded" },

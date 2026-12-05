@@ -26,7 +26,7 @@ export async function GET(req: NextRequest) {
   ].join(",");
 
   const oauthUrl =
-    `https://www.facebook.com/v21.0/dialog/oauth` +
+    `https://www.facebook.com/v27.0/dialog/oauth` +
     `?client_id=${process.env.META_APP_ID}` +
     `&redirect_uri=${encodeURIComponent(redirectUri)}` +
     `&scope=${encodeURIComponent(scopes)}` +
