@@ -2,7 +2,7 @@ export const dynamic = "force-dynamic";
 import { requireAuth } from "@/lib/auth";
 import { db } from "@/lib/supabase";
 import { notFound } from "next/navigation";
-import { Link2, Globe, Plus, CheckCircle } from "lucide-react";
+import { Plus, CheckCircle } from "lucide-react";
 
 export default async function SettingsPage({ params }: { params: Promise<{ brandId: string }> }) {
   const { brandId } = await params;
@@ -59,10 +59,10 @@ export default async function SettingsPage({ params }: { params: Promise<{ brand
                   Bağlı
                 </div>
               ) : (
-                <button className="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium px-3 py-1.5 rounded-lg transition">
+                <a href={`/api/auth/meta/connect?brandId=${brandId}`} className="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium px-3 py-1.5 rounded-lg transition">
                   <Plus className="w-3.5 h-3.5" />
                   Bağla
-                </button>
+                </a>
               )}
             </div>
 
@@ -87,10 +87,10 @@ export default async function SettingsPage({ params }: { params: Promise<{ brand
                   Bağlı
                 </div>
               ) : (
-                <button className="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium px-3 py-1.5 rounded-lg transition">
+                <a href={`/api/auth/meta/connect?brandId=${brandId}`} className="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium px-3 py-1.5 rounded-lg transition">
                   <Plus className="w-3.5 h-3.5" />
                   Bağla
-                </button>
+                </a>
               )}
             </div>
           </div>
