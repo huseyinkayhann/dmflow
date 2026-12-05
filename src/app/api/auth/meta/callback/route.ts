@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getAppUrl } from "@/lib/app-url";
 import { getSession } from "@/lib/auth";
 import type { MetaPendingPage } from "@/lib/auth";
 
@@ -8,7 +9,7 @@ export async function GET(req: NextRequest) {
   const stateRaw = searchParams.get("state");
   const error = searchParams.get("error");
 
-  const appUrl = (process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || "https://dm.goodpeople.tr").replace(/\/$/, "");
+  const appUrl = getAppUrl(req);
 
   if (error || !code || !stateRaw) {
     return NextResponse.redirect(`${appUrl}/brands?error=meta_denied`);

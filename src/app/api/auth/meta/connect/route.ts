@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getAppUrl } from "@/lib/app-url";
 import { requireAuth } from "@/lib/auth";
 
 export async function GET(req: NextRequest) {
@@ -11,7 +12,7 @@ export async function GET(req: NextRequest) {
     return new NextResponse("Missing brandId", { status: 400 });
   }
 
-  const appUrl = (process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || "https://dm.goodpeople.tr").replace(/\/$/, "");
+  const appUrl = getAppUrl(req);
   const redirectUri = `${appUrl}/api/auth/meta/callback`;
   const state = Buffer.from(JSON.stringify({ brandId })).toString("base64url");
 

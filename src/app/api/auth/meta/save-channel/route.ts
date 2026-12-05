@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getAppUrl } from "@/lib/app-url";
 import { getSession } from "@/lib/auth";
 import { db } from "@/lib/supabase";
 
 export async function POST(req: NextRequest) {
-  const appUrl = (process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || "https://dm.goodpeople.tr").replace(/\/$/, "");
+  const appUrl = getAppUrl(req);
 
   const formData = await req.formData();
   const pageId = formData.get("pageId") as string;
@@ -13,12 +14,12 @@ export async function POST(req: NextRequest) {
   const pending = session.metaPending;
 
   if (!pending || pending.brandId !== brandId) {
-    return NextResponse.redirect(new URL(`/brands/${brandId}/settings?error=session_expired`, req.url));
+    return NextResponse.redirect(`${appUrl}/brands/${brandId}/settings?error=session_expired`);
   }
 
   const page = pending.pages.find((p) => p.id === pageId);
   if (!page) {
-    return NextResponse.redirect(new URL(`/brands/${brandId}/connect`, req.url));
+    return NextResponse.redirect(`${appUrl}/brands/${brandId}/connect`);
   }
 
   // Subscribe Facebook page to webhook
@@ -64,7 +65,7 @@ export async function POST(req: NextRequest) {
   session.metaPending = undefined;
   await session.save();
 
-  return NextResponse.redirect(new URL(`/brands/${brandId}/settings?connected=1`, req.url));
+  return NextResponse.redirect(`${appUrl}/brands/${brandId}/settings?connected=1`);
 }
 
 async function upsertChannel(data: {

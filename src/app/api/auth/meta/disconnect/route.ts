@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getAppUrl } from "@/lib/app-url";
 import { requireAuth } from "@/lib/auth";
 import { db } from "@/lib/supabase";
 
@@ -27,5 +28,5 @@ export async function POST(req: NextRequest) {
     // ignore auth/db errors, still redirect
   }
 
-  return NextResponse.redirect(new URL(`/brands/${brandId}/settings`, req.url));
+  return NextResponse.redirect(`${getAppUrl(req)}/brands/${brandId}/settings`);
 }
