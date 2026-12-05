@@ -1,3 +1,4 @@
+export const dynamic = "force-dynamic";
 import Link from "next/link";
 import { Plus, MessageSquare } from "lucide-react";
 import { requireAuth } from "@/lib/auth";
