@@ -3,15 +3,13 @@ import { requireAuth } from "@/lib/auth";
 import { db } from "@/lib/supabase";
 
 export async function POST(req: NextRequest) {
-  const appUrl = (process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || "https://dm.goodpeople.tr").replace(/\/$/, "");
+  const formData = await req.formData();
+  const channelId = formData.get("channelId") as string;
+  const brandId = formData.get("brandId") as string;
 
   try {
     const user = await requireAuth();
-    const formData = await req.formData();
-    const channelId = formData.get("channelId") as string;
-    const brandId = formData.get("brandId") as string;
 
-    // Verify brand belongs to user
     const { data: brand } = await db
       .from("Brand")
       .select("id")
@@ -19,17 +17,15 @@ export async function POST(req: NextRequest) {
       .eq("userId", user.id)
       .maybeSingle();
 
-    if (!brand) {
-      return NextResponse.redirect(`${appUrl}/brands/${brandId}/settings?error=not_found`);
+    if (brand) {
+      await db.from("Channel")
+        .update({ isActive: false, accessToken: null, updatedAt: new Date().toISOString() })
+        .eq("id", channelId)
+        .eq("brandId", brandId);
     }
-
-    await db.from("Channel")
-      .update({ isActive: false, accessToken: null, updatedAt: new Date().toISOString() })
-      .eq("id", channelId)
-      .eq("brandId", brandId);
-
-    return NextResponse.redirect(`${appUrl}/brands/${brandId}/settings`);
   } catch {
-    return NextResponse.redirect(`${appUrl}/brands`);
+    // ignore auth/db errors, still redirect
   }
+
+  return NextResponse.redirect(new URL(`/brands/${brandId}/settings`, req.url));
 }

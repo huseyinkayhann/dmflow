@@ -13,12 +13,12 @@ export async function POST(req: NextRequest) {
   const pending = session.metaPending;
 
   if (!pending || pending.brandId !== brandId) {
-    return NextResponse.redirect(`${appUrl}/brands/${brandId}/settings?error=session_expired`);
+    return NextResponse.redirect(new URL(`/brands/${brandId}/settings?error=session_expired`, req.url));
   }
 
   const page = pending.pages.find((p) => p.id === pageId);
   if (!page) {
-    return NextResponse.redirect(`${appUrl}/brands/${brandId}/connect`);
+    return NextResponse.redirect(new URL(`/brands/${brandId}/connect`, req.url));
   }
 
   // Subscribe Facebook page to webhook
@@ -64,7 +64,7 @@ export async function POST(req: NextRequest) {
   session.metaPending = undefined;
   await session.save();
 
-  return NextResponse.redirect(`${appUrl}/brands/${brandId}/settings?connected=1`);
+  return NextResponse.redirect(new URL(`/brands/${brandId}/settings?connected=1`, req.url));
 }
 
 async function upsertChannel(data: {
