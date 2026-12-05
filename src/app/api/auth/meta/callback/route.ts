@@ -7,7 +7,7 @@ export async function GET(req: NextRequest) {
   const stateRaw = searchParams.get("state");
   const error = searchParams.get("error");
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL!;
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || `${req.nextUrl.protocol}//${req.nextUrl.host}`;
 
   if (error || !code || !stateRaw) {
     return NextResponse.redirect(`${appUrl}/brands?error=meta_denied`);

@@ -11,7 +11,7 @@ export async function GET(req: NextRequest) {
     return new NextResponse("Missing brandId", { status: 400 });
   }
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL!;
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || `${req.nextUrl.protocol}//${req.nextUrl.host}`;
   const redirectUri = `${appUrl}/api/auth/meta/callback`;
   const state = Buffer.from(JSON.stringify({ brandId })).toString("base64url");
 
